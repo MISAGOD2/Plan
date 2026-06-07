@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Michael's Quest Tree</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Quest Tree">
+<meta name="theme-color" content="#0a0a0f">
+<link rel="manifest" id="manifest-placeholder">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Share+Tech+Mono&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #0f0f1a;
+    --gold: #f5c842;
+    --gold2: #e8a020;
+    --cyan: #00e5ff;
+    --purple: #b04fff;
+    --green: #39ff6e;
+    --red: #ff4060;
+    --gray: #2a2a3a;
+    --text: #e8e8f0;
+    --dim: #6a6a8a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 30px 20px 60px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 50px;
+    position: relative;
+  }
+
+  .header::after {
+    content: '';
+    display: block;
+    width: 200px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    margin: 16px auto 0;
+  }
+
+  .header h1 {
+    font-size: 2.2rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--gold);
+    text-shadow: 0 0 30px rgba(245,200,66,0.4);
+  }
+
+  .header p {
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--cyan);
+    font-size: 0.85rem;
+    letter-spacing: 0.2em;
+    margin-top: 8px;
+    opacity: 0.8;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 40px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 0.05em;
+    color: var(--dim);
+  }
+
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Tier labels */
+  .tier {
+    margin-bottom: 12px;
+  }
+
+  .tier-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 12px;
+    padding-left: 4px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .tier-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--gray), transparent);
+  }
+
+  /* Node grid */
+  .nodes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  /* The quest node */
+  .node {
+    background: var(--bg2);
+    border: 1px solid var(--gray);
+    border-radius: 8px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    position: relative;
+    flex: 1 1 200px;
+    min-width: 170px;
+    max-width: 280px;
+    user-select: none;
+    overflow: hidden;
+  }
+
+  .node::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .node:hover {
+    transform: translateY(-2px);
+    border-color: var(--cyan);
+    box-shadow: 0 8px 24px rgba(0,229,255,0.1);
+  }
+
+  .node:hover::before { opacity: 1; background: var(--cyan); }
+
+  /* Completed state */
+  .node.done {
+    border-color: var(--green) !important;
+    background: rgba(57,255,110,0.06);
+  }
+  .node.done::before { opacity: 1 !important; background: var(--green) !important; }
+  .node.done .node-title { color: var(--green); }
+  .node.done .check { opacity: 1; }
+
+  /* Type colors */
+  .node[data-type="main"] { border-left: 3px solid var(--gold); }
+  .node[data-type="main"]:hover, .node[data-type="main"].done { border-left-color: var(--gold); }
+  .node[data-type="main"]::before { background: var(--gold) !important; }
+  .node[data-type="main"]:hover { border-color: var(--gold); box-shadow: 0 8px 24px rgba(245,200,66,0.12); }
+
+  .node[data-type="side"] { border-left: 3px solid var(--purple); }
+  .node[data-type="side"]:hover { border-color: var(--purple); box-shadow: 0 8px 24px rgba(176,79,255,0.12); }
+  .node[data-type="side"]::before { background: var(--purple) !important; }
+
+  .node[data-type="boss"] { border-left: 3px solid var(--red); }
+  .node[data-type="boss"]:hover { border-color: var(--red); box-shadow: 0 8px 24px rgba(255,64,96,0.15); }
+  .node[data-type="boss"]::before { background: var(--red) !important; }
+
+  .node-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .node-icon {
+    font-size: 1.3rem;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .check {
+    font-size: 1rem;
+    opacity: 0;
+    transition: opacity 0.2s;
+    color: var(--green);
+    flex-shrink: 0;
+  }
+
+  .node-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    line-height: 1.2;
+    color: var(--text);
+    transition: color 0.2s;
+    flex: 1;
+  }
+
+  .node-desc {
+    font-size: 0.75rem;
+    color: var(--dim);
+    line-height: 1.4;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .node-xp {
+    margin-top: 8px;
+    font-size: 0.7rem;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--gold2);
+    letter-spacing: 0.1em;
+  }
+
+  /* Connector arrows between tiers */
+  .connector {
+    display: flex;
+    justify-content: center;
+    padding: 4px 0;
+    color: var(--dim);
+    font-size: 1.2rem;
+    letter-spacing: 0.3em;
+  }
+
+  /* Progress bar */
+  .progress-section {
+    background: var(--bg2);
+    border: 1px solid var(--gray);
+    border-radius: 10px;
+    padding: 20px;
+    margin-top: 40px;
+  }
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .progress-title {
+    font-size: 0.8rem;
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 0.2em;
+    color: var(--cyan);
+    text-transform: uppercase;
+  }
+
+  .progress-count {
+    font-size: 0.8rem;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--gold);
+  }
+
+  .progress-bar-bg {
+    background: var(--gray);
+    border-radius: 4px;
+    height: 8px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--cyan), var(--purple));
+    border-radius: 4px;
+    transition: width 0.4s ease;
+    box-shadow: 0 0 12px rgba(0,229,255,0.4);
+  }
+
+  .tip {
+    text-align: center;
+    margin-top: 16px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--dim);
+    letter-spacing: 0.1em;
+  }
+
+  /* Pulse animation for boss nodes */
+  @keyframes pulse-border {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255,64,96,0); }
+    50% { box-shadow: 0 0 0 4px rgba(255,64,96,0.15); }
+  }
+  .node[data-type="boss"] { animation: pulse-border 3s ease-in-out infinite; }
+  .node[data-type="boss"].done { animation: none; }
+
+  /* Stagger fade in */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .node {
+    animation: fadeUp 0.4s ease both;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <h1>⚔ Michael's Quest Tree</h1>
+    <p>// tap a node to mark it complete — climb from bottom to top</p>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div> Main Quest</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--purple)"></div> Side Quest</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div> Boss / Final Goal</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> Completed</div>
+  </div>
+
+  <!-- TIER 0 -->
+  <div class="tier">
+    <div class="tier-label">Tier 0 — Foundation</div>
+    <div class="nodes">
+      <div class="node" data-type="main" data-id="0" style="animation-delay:0.05s" onclick="toggle(this)">
+        <div class="node-header">
+          <div class="node-icon">🐍</div>
+          <div class="node-title">Learn Python Basics</div>
+          <div class="check">✓</div>
+        </div>
+        <div class="node-desc">Variables, loops, functions, OOP. freeCodeCamp 12hr course.</div>
+        <div class="node-xp">+500 XP · ~4 weeks</div>
+      </div>
+      <div class="node" data-type="side" data-id="1" style="animation-delay:0.1s" onclick="toggle(this)">
+        <div class="node-header">
+          <div class="node-icon">🔧</div>
+          <div class="node-title">Git & GitHub</div>
+          <div class="check">✓</div>
+        </div>
+        <div class="node-desc">Learn version control. Push your first repo. Essential for any job.</div>
+        <div class="node-xp">+200 XP · ~3 days</div>
+      </div>
+      <div class="node" data-type="side" data-id="2" style="animation-delay:0.15s" onclick="toggle(this)">
+        <div class="node-header">
+          <div class="node-icon">💻</div>
+          <div class="node-title">Set Up Dev Environment</div>
+          <div class="check">✓</div>
+        </div>
+        <div class="node-desc">VS Code, Python 3.11+, virtual envs, pip. You partly have this.</div>
+        <div class="node-xp">+100 XP · ~1 day</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="connector">↓ · · · ↓ · · · ↓</div>
+
+  <!-- TIER 1 -->
+  <div class="tier">
+    <div class="tier-label">Tier 1 — Build Things</div>
+    <div class="nodes">
+      <div class="node" data-type="main" data-id="3" style="animation-delay:0.2s" onclick="toggle(this)">
+        <div class="node-header">
+          <div class="node-icon">🤖</div>
+          <div class="node-title">Upgrade JARVIS v4</div>
+          <div class="check">✓</div>
+        </div>
+        <div class="node-desc">Add memory, better voice, screen control. Make it actually useful daily.</div>
+        <div class="node-xp">+600 XP · ~2 weeks</div>
+      </div>
+      <div class="node" data-type="main" data-id="4" style="animation-delay:0.25s" onclick="toggle(this)">
+        <div class="node-header">
+          <div class="node-icon">🎮</div>
+          <div class="node-title">Expand MagBender</div>
+          <div class="check">✓</div>
+        </div>
+        <div class="node-desc">Add levels, polish UI, publish to itch.io or Play Store.</div>
+        <div class="node-xp">+500 XP · ~3 weeks</div>
+      </div>
+      <div class="node" data-type="side" data-id="5" style="animation-delay:0.3s" onclick="toggle(this)">
+        <div class="node-header">
+          <div class="node-icon">🖨️</div>
+          <div class="node-title">3D Print Side Income</div>
+          <div class="check">✓</div>
+        </div>
+        <div class="node-desc">Find a niche product, list on Etsy or local. First real money.</div>
+        <div class="node-xp">+300 XP · ~2 weeks</div>
+      </div>
+      <div class="node" data-type="side" data-id="6" style="animation-delay:0.35s" onclick="toggle(this)">
+        <div class="node-header">
+          <div class="node-icon">🧩</div>
+          <div class="node-title">Build a Discord Bot</div>
+          <div class="check">✓</div>
+        </div>
+        <div class="node-desc">Anime powerscaling bot for a community. Real users = real motivation.</div>
+        <div class="node-xp">+400 XP · ~1 week</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="connector">↓ · · · ↓ · · · ↓</div>
+
+  <!-- TIER 2 -->
+  <div class="tier">
+    <div class="tier-label">Tier 2 — Go Deeper</div>
+    <div class="nodes">
+      <div class="node" data-type="main" data-id="7" style="animation-delay:0.4s" onclick="toggle(this)">
+        <div class="node-header">
+          <div class="node-icon">🧠</div>
+          <div class="node-title">Learn Machine Learning</div>
+          <div class="check">✓</div>
+        </div>
+        <div class="node-desc">Sentdex + scikit-learn. Understand how models actually work.</div>
+        <div class="node-xp">+800 XP · ~6 weeks</div>
+      </div>
+      <div class="node" data-type="main" data-id="8" style="animation-delay:0.45s" onclick="toggle(this)">
+        <div class="node-header">
+          <div class="node-icon">⚛️</div>
+          <div class="node-title">Master React & JS</div>
+          <div class="check">✓</div>
+        </div>
+        <div class="node-desc">You already use React. Go deeper — hooks, state, APIs, deployment.</div>
+        <div class="node-xp">+600 XP · ~4 weeks</div>
+      </div>
+      <div class="node" data-type="side" data-id="9" style="animation-delay:0.5s" onclick="toggle(this)">
+        <div class="node-header">
+          <div class="node-icon">📊</div>
+          <div class="node-title">Data Structures & Algorithms</div>
+          <div class="check">✓</div>
+        </div>
+        <div class="node-desc">Required for any serious tech job interview. LeetCode easy → medium.</div>
+        <div class="node-xp">+500 XP · ~6 weeks</div>
+      </div>
+      <div class="node" data-type="side" data-id="10" style="animation-delay:0.55s" onclick="toggle(this)">
+        <div class="node-header">
+          <div class="node-icon">🌐</div>
+          <div class="node-title">Deploy a Live Project</div>
+          <div class="check">✓</div>
+        </div>
+        <div class="node-desc">Host something on Vercel or Railway. Real URL you can show anyone.</div>
+        <div class="node-xp">+300 XP · ~3 days</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="connector">↓ · · · ↓ · · · ↓</div>
+
+  <!-- TIER 3 -->
+  <div class="tier">
+    <div class="tier-label">Tier 3 — Get Serious</div>
+    <div class="nodes">
+      <div class="node" data-type="main" data-id="11" style="animation-delay:0.6s" onclick="toggle(this)">
+        <div class="node-header">
+          <div class="node-icon">🔬</div>
+          <div class="node-title">Deep Learning & Neural Nets</div>
+          <div class="check">✓</div>
+        </div>
+        <div class="node-desc">Andrej Karpathy's course. Build a neural net from scratch.</div>
+        <div class="node-xp">+1000 XP · ~8 weeks</div>
+      </div>
+      <div class="node" data-type="main" data-id="12" style="animation-delay:0.65s" onclick="toggle(this)">
+        <div class="node-header">
+          <div class="node-icon">📁</div>
+          <div class="node-title">Build a Portfolio</div>
+          <div class="check">✓</div>
+        </div>
+        <div class="node-desc">Personal site showing 3–5 real projects. GitHub clean and active.</div>
+        <div class="node-xp">+400 XP · ~1 week</div>
+      </div>
+      <div class="node" data-type="side" data-id="13" style="animation-delay:0.7s" onclick="toggle(this)">
+        <div class="node-header">
+          <div class="node-icon">🏆</div>
+          <div class="node-title">Win a Hackathon</div>
+          <div class="check">✓</div>
+        </div>
+        <div class="node-desc">Enter one online hackathon. Build something in 48hrs. Massive XP.</div>
+        <div class="node-xp">+700 XP · 1 weekend</div>
+      </div>
+      <div class="node" data-type="side" data-id="14" style="animation-delay:0.75s" onclick="toggle(this)">
+        <div class="node-header">
+          <div class="node-icon">💰</div>
+          <div class="node-title">First Freelance Project</div>
+          <div class="check">✓</div>
+        </div>
+        <div class="node-desc">Build something for someone and get paid. Even small. Proves it's real.</div>
+        <div class="node-xp">+600 XP · varies</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="connector">↓ · · · ↓ · · · ↓</div>
+
+  <!-- TIER 4 -->
+  <div class="tier">
+    <div class="tier-label">Tier 4 — Launch</div>
+    <div class="nodes">
+      <div class="node" data-type="main" data-id="15" style="animation-delay:0.8s" onclick="toggle(this)">
+        <div class="node-header">
+          <div class="node-icon">🚀</div>
+          <div class="node-title">Build Your Own AI Product</div>
+          <div class="check">✓</div>
+        </div>
+        <div class="node-desc">Real app using LLMs that solves a problem. Ship it. Get users.</div>
+        <div class="node-xp">+1500 XP · ~3 months</div>
+      </div>
+      <div class="node" data-type="main" data-id="16" style="animation-delay:0.85s" onclick="toggle(this)">
+        <div class="node-header">
+          <div class="node-icon">🎯</div>
+          <div class="node-title">Land First Tech Job</div>
+          <div class="check">✓</div>
+        </div>
+        <div class="node-desc">Apply to Netguru, Freshcode or similar EU AI companies. Junior role.</div>
+        <div class="node-xp">+2000 XP · varies</div>
+      </div>
+      <div class="node" data-type="side" data-id="17" style="animation-delay:0.9s" onclick="toggle(this)">
+        <div class="node-header">
+          <div class="node-icon">📱</div>
+          <div class="node-title">Publish a Game on Steam</div>
+          <div class="check">✓</div>
+        </div>
+        <div class="node-desc">Finish and publish a full indie game. Even small scope counts.</div>
+        <div class="node-xp">+1000 XP · ~6 months</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="connector">↓ · · · ↓ · · · ↓</div>
+
+  <!-- TIER 5 — BOSS -->
+  <div class="tier">
+    <div class="tier-label">Tier 5 — Final Boss</div>
+    <div class="nodes">
+      <div class="node" data-type="boss" data-id="18" style="animation-delay:0.95s; flex: 1 1 100%;" onclick="toggle(this)">
+        <div class="node-header">
+          <div class="node-icon">👑</div>
+          <div class="node-title">Work at Anthropic / OpenAI / DeepMind</div>
+          <div class="check">✓</div>
+        </div>
+        <div class="node-desc">The endgame. AI researcher or senior engineer at a frontier lab. Build things that matter at the highest level.</div>
+        <div class="node-xp">+∞ XP · the whole journey leads here</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-section">
+    <div class="progress-header">
+      <div class="progress-title">// Overall Progress</div>
+      <div class="progress-count" id="count">0 / 19 quests</div>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="bar" style="width: 0%"></div>
+    </div>
+  </div>
+
+  <div class="tip">// tap any node to mark complete · progress saves automatically</div>
+
+</div>
+
+<script>
+  const TOTAL = 19;
+
+  // Storage with fallback (works as local file AND hosted)
+  const store = {
+    _mem: {},
+    get(k) {
+      try { return JSON.parse(localStorage.getItem(k) || 'null'); }
+      catch { return this._mem[k] || null; }
+    },
+    set(k, v) {
+      try { localStorage.setItem(k, JSON.stringify(v)); }
+      catch { this._mem[k] = v; }
+    }
+  };
+
+  function updateProgress() {
+    const done = document.querySelectorAll('.node.done').length;
+    document.getElementById('count').textContent = done + ' / ' + TOTAL + ' quests';
+    document.getElementById('bar').style.width = (done / TOTAL * 100) + '%';
+    // Unlock boss glow when all non-boss done
+    if (done === TOTAL) {
+      document.querySelector('.node[data-type="boss"]').style.setProperty('--red', '#ffd700');
+    }
+  }
+
+  function toggle(el) {
+    el.classList.toggle('done');
+    const saved = store.get('quests') || {};
+    saved[el.dataset.id] = el.classList.contains('done');
+    store.set('quests', saved);
+    updateProgress();
+  }
+
+  window.addEventListener('load', () => {
+    const saved = store.get('quests') || {};
+    document.querySelectorAll('.node').forEach(node => {
+      if (saved[node.dataset.id]) node.classList.add('done');
+    });
+    updateProgress();
+  });
+
+  // PWA install prompt
+  let deferredPrompt;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    const tip = document.querySelector('.tip');
+    tip.innerHTML = '// <span style="color:var(--cyan);cursor:pointer;text-decoration:underline" onclick="installApp()">tap here to install as app</span> · or tap nodes to mark complete';
+  });
+
+  function installApp() {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(() => { deferredPrompt = null; });
+    }
+  }
+</script>
+</body>
+</html>
